@@ -1,9 +1,11 @@
-<div class="flex min-h-screen flex-col items-center justify-center bg-zinc-950">
-    <h1 class="text-5xl font-bold tracking-tight text-white">
-        Veloci<span class="text-red-500">Type</span>
-    </h1>
+<div class="flex min-h-screen flex-col bg-background
+            text-foreground transition-colors duration-200">
 
-    <p class="mt-4 text-sm text-zinc-400">
-        How fast can you type?
-    </p>
+    <app-header />
+
+    <main class="flex flex-1 flex-col">
+        <router-outlet />
+    </main>
+
+    <app-footer />
 </div>

@@ -1,1 +1,60 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+    color-scheme: light;
+
+    --background: #fafafa;
+    --surface: #ffffff;
+    --foreground: #18181b;
+    --muted: #71717a;
+    --border: #e4e4e7;
+    --accent: #dc2626;
+    --accent-hover: #b91c1c;
+    --accent-subtle: #fee2e2;
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+
+    --background: #09090b;
+    --surface: #18181b;
+    --foreground: #fafafa;
+    --muted: #a1a1aa;
+    --border: #27272a;
+    --accent: #ef4444;
+    --accent-hover: #f87171;
+    --accent-subtle: #3f151a;
+}
+
+@theme inline {
+    --color-background: var(--background);
+    --color-surface: var(--surface);
+    --color-foreground: var(--foreground);
+    --color-muted: var(--muted);
+    --color-border: var(--border);
+    --color-accent: var(--accent);
+    --color-accent-hover: var(--accent-hover);
+    --color-accent-subtle: var(--accent-subtle);
+}
+
+@layer base {
+    body {
+        @apply bg-background text-foreground;
+        font-family: 'Inter', sans-serif;
+    }
+
+    button {
+        @apply cursor-pointer;
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+        @apply outline-2 outline-offset-4 outline-accent;
+    }
+
+    ::selection {
+        @apply bg-accent-subtle text-accent;
+    }
+}
