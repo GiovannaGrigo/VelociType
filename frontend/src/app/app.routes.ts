@@ -1,13 +1,22 @@
 import { Routes } from '@angular/router';
-import { TypingPage } from './features/typing-test/pages/typing-page/typing-page';
 
 export const routes: Routes = [
     {
         path: '',
-        component: TypingPage
+        loadComponent: () =>
+            import('./features/home/pages/home-page/home-page')
+                .then(m => m.HomePage),
+        title: 'VelociType | Typing Speed Test'
+    },
+    {
+        path: 'typing',
+        loadComponent: () =>
+            import('./features/typing-test/pages/typing-page/typing-page')
+                .then(m => m.TypingPage),
+        title: 'VelociType | Start Typing'
     },
     {
         path: '**',
         redirectTo: ''
-    },
+    }
 ];
