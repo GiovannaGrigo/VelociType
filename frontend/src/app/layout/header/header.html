@@ -1,11 +1,25 @@
 <header class="w-full border-b border-border">
-    <div class="mx-auto flex h-20 max-w-6xl items-center
-                justify-between px-6">
+  <div class="mx-auto flex h-16 w-[90%] max-w-7xl items-center justify-between">
+    <a
+      routerLink="/"
+      aria-label="VelociType home"
+      class="font-mono text-lg font-bold tracking-tight text-foreground"
+    >
+      velocitype<span class="text-accent">_</span>
+    </a>
 
-        <h1 class="text-2xl font-bold tracking-tight">
-            Veloci<span class="text-accent">Type</span>
-        </h1>
+    <div class="flex items-center gap-3">
+      <a
+        [href]="repositoryUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="View repository on GitHub"
+        class="flex size-8 items-center justify-center rounded-md text-muted transition-colors hover:text-foreground"
+      >
+        <lucide-icon [img]="githubIcon" [size]="17" />
+      </a>
 
-        <app-theme-toggle />
+      <app-theme-toggle />
     </div>
+  </div>
 </header>

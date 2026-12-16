@@ -1,1 +1,19 @@
-<p>footer works!</p>
+<footer class="w-full border-t border-border">
+  <div
+    class="mx-auto flex min-h-14 w-[90%] max-w-7xl flex-wrap items-center justify-between gap-2 py-4 text-xs text-muted"
+  >
+    <span> &copy; {{ currentYear }} VelociType </span>
+
+    <p>
+      Developed by
+      <a
+        [href]="githubUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-semibold text-foreground transition-colors hover:text-accent"
+      >
+        Giovanna Grigolato
+      </a>
+    </p>
+  </div>
+</footer>

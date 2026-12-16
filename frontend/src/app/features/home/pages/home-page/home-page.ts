@@ -1,9 +1,10 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { TypingPreview } from '../../components/typing-preview/typing-preview';
 
 @Component({
     selector: 'app-home-page',
-    imports: [],
+    imports: [TypingPreview],
     templateUrl: './home-page.html',
     styleUrl: './home-page.css',
     host: {

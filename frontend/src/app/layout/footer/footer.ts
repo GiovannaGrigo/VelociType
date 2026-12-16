@@ -1,9 +1,11 @@
 import { Component } from '@angular/core';
 
 @Component({
-  selector: 'app-footer',
-  imports: [],
-  templateUrl: './footer.html',
-  styleUrl: './footer.css',
+    selector: 'app-footer',
+    templateUrl: './footer.html',
+    styleUrl: './footer.css'
 })
-export class Footer {}
+export class Footer {
+    readonly currentYear = new Date().getFullYear();
+    readonly githubUrl = 'https://github.com/GiovannaGrigo';
+}

@@ -1,16 +1,14 @@
 <button
-    type="button"
-    class="flex size-10 items-center justify-center rounded-lg
-           text-muted transition-colors hover:bg-surface
-           hover:text-accent"
-    [attr.aria-label]="themeService.theme() === 'dark'
-        ? 'Switch to light mode'
-        : 'Switch to dark mode'"
-    (click)="themeService.toggleTheme()"
+  type="button"
+  class="flex size-8 items-center justify-center rounded-md text-muted transition-colors hover:text-foreground"
+  [attr.aria-label]="
+    themeService.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+  "
+  (click)="themeService.toggleTheme()"
 >
-    @if (themeService.theme() === 'dark') {
-        <lucide-icon [img]="sunIcon" [size]="20" />
-    } @else {
-        <lucide-icon [img]="moonIcon" [size]="20" />
-    }
+  @if (themeService.theme() === 'dark') {
+    <lucide-icon [img]="sunIcon" [size]="17" />
+  } @else {
+    <lucide-icon [img]="moonIcon" [size]="17" />
+  }
 </button>
