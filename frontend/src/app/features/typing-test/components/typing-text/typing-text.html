@@ -1,1 +1,26 @@
-<p>typing-text works!</p>
+<div class="flex flex-wrap font-mono text-xl leading-[1.9] tracking-wide sm:text-2xl">
+  @for (word of words(); track word.spaceIndex; let last = $last) {
+    <span class="inline-flex whitespace-nowrap">
+      @for (character of word.characters; track character.index) {
+        <span
+          class="character"
+          [class.text-foreground]="getCharacterStatus(character.index) === 'correct'"
+          [class.text-accent]="getCharacterStatus(character.index) === 'incorrect'"
+          [class.bg-accent-subtle]="getCharacterStatus(character.index) === 'incorrect'"
+          [class.text-muted]="getCharacterStatus(character.index) === 'pending'"
+          [class.active-character]="character.index === cursorIndex()"
+          >{{ character.value }}</span
+        >
+      }
+
+      @if (!last) {
+        <span
+          class="character whitespace-pre"
+          [class.active-character]="word.spaceIndex === cursorIndex()"
+          [class.bg-accent-subtle]="getCharacterStatus(word.spaceIndex) === 'incorrect'"
+          >{{ ' ' }}</span
+        >
+      }
+    </span>
+  }
+</div>

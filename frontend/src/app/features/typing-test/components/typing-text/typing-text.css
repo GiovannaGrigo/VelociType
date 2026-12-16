@@ -1,0 +1,33 @@
+:host {
+    display: block;
+    width: 100%;
+    user-select: none;
+}
+
+.character {
+    position: relative;
+}
+
+.active-character::before {
+    position: absolute;
+    top: 15%;
+    bottom: 15%;
+    left: -1px;
+    width: 2px;
+    border-radius: 1px;
+    background-color: var(--accent);
+    content: '';
+    animation: cursor-blink 1s step-end infinite;
+}
+
+@keyframes cursor-blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .active-character::before {
+        animation: none;
+    }
+}

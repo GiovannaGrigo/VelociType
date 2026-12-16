@@ -1,5 +1,32 @@
-<section class="flex flex-1 items-center justify-center">
-    <h1 class="font-mono text-3xl font-semibold">
-        Typing test
-    </h1>
+<section class="flex flex-1 flex-col">
+  <div class="mx-auto w-[90%] max-w-4xl flex-1 pb-16 pt-12 sm:pt-16">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <app-test-stats [time]="timeLeft()" [wpm]="wpm()" [accuracy]="accuracy()" />
+
+      <app-duration-selector
+        [selectedDuration]="duration()"
+        (durationChange)="changeDuration($event)"
+      />
+    </div>
+
+    <div
+      class="mt-5 h-0.5 w-full overflow-hidden rounded-full bg-border"
+      role="progressbar"
+      aria-label="Test progress"
+      [attr.aria-valuenow]="progress()"
+      aria-valuemin="0"
+      aria-valuemax="100"
+    >
+      <div
+        class="h-full rounded-full bg-accent transition-[width] duration-300"
+        [style.width.%]="progress()"
+      ></div>
+    </div>
+
+    <div class="mt-9">
+      <app-typing-text [text]="text()" [typedText]="typedText()" />
+    </div>
+  </div>
+
+  <app-typing-shortcuts />
 </section>

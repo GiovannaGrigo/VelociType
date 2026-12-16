@@ -1,1 +1,18 @@
-<p>duration-selector works!</p>
+<div class="flex items-center gap-2 font-mono" role="group" aria-label="Test duration">
+  @for (duration of durations; track duration) {
+    <button
+      type="button"
+      class="rounded-md border px-3 py-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+      [class.border-accent]="selectedDuration() === duration"
+      [class.border-transparent]="selectedDuration() !== duration"
+      [class.bg-surface]="selectedDuration() === duration"
+      [class.text-foreground]="selectedDuration() === duration"
+      [class.text-muted]="selectedDuration() !== duration"
+      [attr.aria-pressed]="selectedDuration() === duration"
+      [disabled]="disabled()"
+      (click)="selectDuration(duration)"
+    >
+      {{ duration }}s
+    </button>
+  }
+</div>
