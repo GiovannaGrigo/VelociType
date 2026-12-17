@@ -8,10 +8,13 @@
       <span>restart</span>
     </div>
 
-    <div class="flex items-center gap-2">
-      <kbd class="rounded border border-border bg-surface px-1.5 py-0.5 text-foreground"> tab </kbd>
-
-      <span>new text</span>
-    </div>
+    <button
+      type="button"
+      class="flex items-center gap-2 transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+      [disabled]="disabled()"
+      (click)="newText.emit()"
+    >
+      new text
+    </button>
   </div>
 </footer>

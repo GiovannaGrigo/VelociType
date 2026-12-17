@@ -23,10 +23,39 @@
       ></div>
     </div>
 
-    <div class="mt-9">
-      <app-typing-text [text]="text()" [typedText]="typedText()" />
+    <div class="mt-9 min-h-40">
+      @if (isLoading()) {
+        <div class="flex min-h-40 flex-col items-center justify-center gap-4" role="status">
+          <div
+            class="size-6 animate-spin rounded-full border-2 border-border border-t-accent"
+          ></div>
+
+          <span class="font-mono text-sm text-muted"> Loading words... </span>
+        </div>
+      } @else if (errorMessage()) {
+        <div
+          class="flex min-h-40 flex-col items-center justify-center gap-4 text-center"
+          role="alert"
+        >
+          <p class="font-mono text-sm text-muted">
+            {{ errorMessage() }}
+          </p>
+
+          <button
+            type="button"
+            class="rounded-md border border-border px-4 py-2 text-sm font-medium text-accent transition-colors hover:bg-accent-subtle"
+            (click)="loadWords()"
+          >
+            Try again
+          </button>
+        </div>
+      } @else {
+        <div class="max-h-[114px] overflow-hidden sm:max-h-[137px]">
+          <app-typing-text [text]="text()" [typedText]="typedText()" />
+        </div>
+      }
     </div>
   </div>
 
-  <app-typing-shortcuts />
+  <app-typing-shortcuts [disabled]="isLoading()" (newText)="loadWords()" />
 </section>
