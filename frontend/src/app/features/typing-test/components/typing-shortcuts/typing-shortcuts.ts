@@ -7,6 +7,8 @@ import { Component, input, output } from '@angular/core';
 })
 export class TypingShortcuts {
     readonly disabled = input(false);
+    readonly restartDisabled = input(false);
 
+    readonly restart = output<void>();
     readonly newText = output<void>();
 }

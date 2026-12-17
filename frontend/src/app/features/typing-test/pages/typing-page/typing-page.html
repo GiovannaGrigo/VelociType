@@ -1,27 +1,16 @@
 <section class="flex flex-1 flex-col">
   <div class="mx-auto w-[90%] max-w-4xl flex-1 pb-16 pt-12 sm:pt-16">
     <div class="flex flex-wrap items-end justify-between gap-6">
-      <app-test-stats [time]="timeLeft()" [wpm]="wpm()" [accuracy]="accuracy()" />
+      <app-test-stats [time]="engine.duration()" [wpm]="0" [accuracy]="engine.accuracy()" />
 
       <app-duration-selector
-        [selectedDuration]="duration()"
+        [selectedDuration]="engine.duration()"
+        [disabled]="engine.status() === 'running'"
         (durationChange)="changeDuration($event)"
       />
     </div>
 
-    <div
-      class="mt-5 h-0.5 w-full overflow-hidden rounded-full bg-border"
-      role="progressbar"
-      aria-label="Test progress"
-      [attr.aria-valuenow]="progress()"
-      aria-valuemin="0"
-      aria-valuemax="100"
-    >
-      <div
-        class="h-full rounded-full bg-accent transition-[width] duration-300"
-        [style.width.%]="progress()"
-      ></div>
-    </div>
+    <div class="mt-5 h-0.5 w-full overflow-hidden rounded-full bg-border"></div>
 
     <div class="mt-9 min-h-40">
       @if (isLoading()) {
@@ -50,12 +39,26 @@
           </button>
         </div>
       } @else {
-        <div class="max-h-[114px] overflow-hidden sm:max-h-[137px]">
-          <app-typing-text [text]="text()" [typedText]="typedText()" />
-        </div>
+        <app-typing-text
+          [text]="engine.text()"
+          [typedText]="engine.typedText()"
+          [disabled]="engine.status() === 'finished'"
+          (characterTyped)="engine.typeCharacter($event)"
+          (backspacePressed)="engine.backspace()"
+          (restartRequested)="restartTest()"
+        />
+
+        @if (engine.status() === 'finished') {
+          <p class="mt-6 text-center font-mono text-sm text-muted">Test completed.</p>
+        }
       }
     </div>
   </div>
 
-  <app-typing-shortcuts [disabled]="isLoading()" (newText)="loadWords()" />
+  <app-typing-shortcuts
+    [disabled]="isLoading()"
+    [restartDisabled]="!engine.text()"
+    (restart)="restartTest()"
+    (newText)="loadWords()"
+  />
 </section>

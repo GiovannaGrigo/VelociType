@@ -4,6 +4,19 @@
     user-select: none;
 }
 
+.typing-viewport {
+    position: relative;
+    height: 5.7em;
+    overflow: hidden;
+    cursor: text;
+}
+
+.typing-viewport:focus-visible {
+    outline: 2px solid var(--border);
+    outline-offset: 8px;
+    border-radius: 4px;
+}
+
 .character {
     position: relative;
 }

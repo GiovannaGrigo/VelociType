@@ -1,14 +1,25 @@
-<div class="flex flex-wrap font-mono text-xl leading-[1.9] tracking-wide sm:text-2xl">
+<div
+  #viewport
+  class="typing-viewport flex flex-wrap content-start font-mono text-xl leading-[1.9] tracking-wide outline-none sm:text-2xl"
+  tabindex="0"
+  role="region"
+  aria-label="Typing test. Type the words shown. Press Escape to restart."
+  (keydown)="onKeydown($event)"
+  (paste)="$event.preventDefault()"
+  (drop)="$event.preventDefault()"
+>
   @for (word of words(); track word.spaceIndex; let last = $last) {
     <span class="inline-flex whitespace-nowrap">
       @for (character of word.characters; track character.index) {
+        @let characterStatus = getCharacterStatus(character.index);
+
         <span
           class="character"
-          [class.text-foreground]="getCharacterStatus(character.index) === 'correct'"
-          [class.text-accent]="getCharacterStatus(character.index) === 'incorrect'"
-          [class.bg-accent-subtle]="getCharacterStatus(character.index) === 'incorrect'"
-          [class.text-muted]="getCharacterStatus(character.index) === 'pending'"
-          [class.active-character]="character.index === cursorIndex()"
+          [class.text-foreground]="characterStatus === 'correct'"
+          [class.text-accent]="characterStatus === 'incorrect'"
+          [class.bg-accent-subtle]="characterStatus === 'incorrect'"
+          [class.text-muted]="characterStatus === 'pending'"
+          [class.active-character]="!disabled() && character.index === cursorIndex()"
           >{{ character.value }}</span
         >
       }
@@ -16,7 +27,7 @@
       @if (!last) {
         <span
           class="character whitespace-pre"
-          [class.active-character]="word.spaceIndex === cursorIndex()"
+          [class.active-character]="!disabled() && word.spaceIndex === cursorIndex()"
           [class.bg-accent-subtle]="getCharacterStatus(word.spaceIndex) === 'incorrect'"
           >{{ ' ' }}</span
         >

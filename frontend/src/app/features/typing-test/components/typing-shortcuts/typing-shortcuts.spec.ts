@@ -19,4 +19,21 @@ describe('TypingShortcuts', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('emits restart when the restart shortcut is clicked', () => {
+    const restart = vi.fn();
+    component.restart.subscribe(restart);
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('button').click();
+
+    expect(restart).toHaveBeenCalledOnce();
+  });
+
+  it('disables restart when requested', () => {
+    fixture.componentRef.setInput('restartDisabled', true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('button').disabled).toBe(true);
+  });
 });
