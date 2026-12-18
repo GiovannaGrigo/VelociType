@@ -1,74 +1,88 @@
 <section class="flex flex-1 flex-col">
   <div class="mx-auto w-[90%] max-w-4xl flex-1 pb-16 pt-12 sm:pt-16">
-    <div class="flex flex-wrap items-end justify-between gap-6">
-      <app-test-stats [time]="engine.timeLeft()" [wpm]="engine.wpm()" [accuracy]="engine.accuracy()" />
-
-      <app-duration-selector
-        [selectedDuration]="engine.duration()"
-        [disabled]="engine.status() === 'running'"
-        (durationChange)="changeDuration($event)"
+    @if (engine.status() === 'finished') {
+      <app-test-results
+        [wpm]="engine.wpm()"
+        [rawWpm]="engine.rawWpm()"
+        [accuracy]="engine.accuracy()"
+        [correctCharacters]="engine.correctCharacters()"
+        [incorrectCharacters]="engine.incorrectCharacters()"
+        [consistency]="engine.consistency()"
+        [elapsedSeconds]="engine.elapsedSeconds()"
+        [duration]="engine.duration()"
+        [samples]="engine.samples()"
+        (tryAgain)="restartTest()"
+        (newText)="loadWords()"
       />
-    </div>
+    } @else {
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <app-test-stats [time]="engine.timeLeft()" [wpm]="engine.wpm()" [accuracy]="engine.accuracy()" />
 
-    <div
-      class="mt-5 h-0.5 w-full overflow-hidden rounded-full bg-border"
-      role="progressbar"
-      aria-label="Elapsed test time"
-      aria-valuemin="0"
-      aria-valuemax="100"
-      [attr.aria-valuenow]="engine.progress()"
-    >
-      <div class="h-full rounded-full bg-accent" [style.width.%]="engine.progress()"></div>
-    </div>
-
-    <div class="mt-9 min-h-40">
-      @if (isLoading()) {
-        <div class="flex min-h-40 flex-col items-center justify-center gap-4" role="status">
-          <div
-            class="size-6 animate-spin rounded-full border-2 border-border border-t-accent"
-          ></div>
-
-          <span class="font-mono text-sm text-muted"> Loading words... </span>
-        </div>
-      } @else if (errorMessage()) {
-        <div
-          class="flex min-h-40 flex-col items-center justify-center gap-4 text-center"
-          role="alert"
-        >
-          <p class="font-mono text-sm text-muted">
-            {{ errorMessage() }}
-          </p>
-
-          <button
-            type="button"
-            class="rounded-md border border-border px-4 py-2 text-sm font-medium text-accent transition-colors hover:bg-accent-subtle"
-            (click)="loadWords()"
-          >
-            Try again
-          </button>
-        </div>
-      } @else {
-        <app-typing-text
-          [words]="engine.words()"
-          [typedWords]="engine.typedWords()"
-          [activeWordIndex]="engine.activeWordIndex()"
-          [disabled]="engine.status() === 'finished'"
-          (characterTyped)="engine.typeCharacter($event)"
-          (backspacePressed)="engine.backspace()"
-          (restartRequested)="restartTest()"
+        <app-duration-selector
+          [selectedDuration]="engine.duration()"
+          [disabled]="engine.status() === 'running'"
+          (durationChange)="changeDuration($event)"
         />
+      </div>
 
-        @if (engine.status() === 'finished') {
-          <p class="mt-6 text-center font-mono text-sm text-muted">Test completed.</p>
+      <div
+        class="mt-5 h-0.5 w-full overflow-hidden rounded-full bg-border"
+        role="progressbar"
+        aria-label="Elapsed test time"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="engine.progress()"
+      >
+        <div class="h-full rounded-full bg-accent" [style.width.%]="engine.progress()"></div>
+      </div>
+
+      <div class="mt-9 min-h-40">
+        @if (isLoading()) {
+          <div class="flex min-h-40 flex-col items-center justify-center gap-4" role="status">
+            <div
+              class="size-6 animate-spin rounded-full border-2 border-border border-t-accent"
+            ></div>
+
+            <span class="font-mono text-sm text-muted"> Loading words... </span>
+          </div>
+        } @else if (errorMessage()) {
+          <div
+            class="flex min-h-40 flex-col items-center justify-center gap-4 text-center"
+            role="alert"
+          >
+            <p class="font-mono text-sm text-muted">
+              {{ errorMessage() }}
+            </p>
+
+            <button
+              type="button"
+              class="rounded-md border border-border px-4 py-2 text-sm font-medium text-accent transition-colors hover:bg-accent-subtle"
+              (click)="loadWords()"
+            >
+              Try again
+            </button>
+          </div>
+        } @else {
+          <app-typing-text
+            [words]="engine.words()"
+            [typedWords]="engine.typedWords()"
+            [activeWordIndex]="engine.activeWordIndex()"
+            [disabled]="engine.status() === 'finished'"
+            (characterTyped)="engine.typeCharacter($event)"
+            (backspacePressed)="engine.backspace()"
+            (restartRequested)="restartTest()"
+          />
         }
-      }
-    </div>
+      </div>
+    }
   </div>
 
-  <app-typing-shortcuts
-    [disabled]="isLoading()"
-    [restartDisabled]="!engine.text()"
-    (restart)="restartTest()"
-    (newText)="loadWords()"
-  />
+  @if (engine.status() !== 'finished') {
+    <app-typing-shortcuts
+      [disabled]="isLoading()"
+      [restartDisabled]="!engine.text()"
+      (restart)="restartTest()"
+      (newText)="loadWords()"
+    />
+  }
 </section>

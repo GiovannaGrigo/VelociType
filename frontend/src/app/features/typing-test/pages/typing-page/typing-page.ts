@@ -6,6 +6,7 @@ import { TestStats } from '../../components/test-stats/test-stats';
 import { DurationSelector } from '../../components/duration-selector/duration-selector';
 import { TypingText } from '../../components/typing-text/typing-text';
 import { TypingShortcuts } from '../../components/typing-shortcuts/typing-shortcuts';
+import { TestResults } from '../../components/test-results/test-results';
 
 import { TestDuration, WORD_COUNT_BY_DURATION } from '../../models/typing-test.model';
 
@@ -14,7 +15,7 @@ import { TypingEngineService } from '../../services/typing-engine';
 
 @Component({
   selector: 'app-typing-page',
-  imports: [TestStats, DurationSelector, TypingText, TypingShortcuts],
+  imports: [TestStats, DurationSelector, TypingText, TypingShortcuts, TestResults],
   providers: [TypingEngineService],
   templateUrl: './typing-page.html',
   styleUrl: './typing-page.css',

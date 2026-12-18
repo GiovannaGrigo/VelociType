@@ -1,10 +1,11 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 
-import { TestDuration, TestStatus } from '../models/typing-test.model';
+import { SpeedSample, TestDuration, TestStatus } from '../models/typing-test.model';
 
 @Injectable()
 export class TypingEngineService {
   private readonly maxExtraCharacters = 20;
+  private readonly sampleIntervalSeconds = 2;
 
   private readonly targetWords = signal<string[]>([]);
   private readonly currentTypedWords = signal<string[]>([]);
@@ -14,16 +15,21 @@ export class TypingEngineService {
 
   private readonly totalAttempts = signal(0);
   private readonly correctAttempts = signal(0);
+  private readonly speedSamples = signal<SpeedSample[]>([]);
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly elapsedMilliseconds = signal(0);
 
   private timerId: ReturnType<typeof setInterval> | null = null;
   private startedAt = 0;
+  private nextSampleSecond = 2;
+  private errorsAtLastSample = 0;
 
   readonly timeLeft = computed(() =>
     Math.max(0, Math.ceil((this.currentDuration() * 1000 - this.elapsedMilliseconds()) / 1000)),
   );
+
+  readonly elapsedSeconds = computed(() => Math.round(this.elapsedMilliseconds() / 1000));
 
   readonly progress = computed(() =>
     Math.min(100, (this.elapsedMilliseconds() / (this.currentDuration() * 1000)) * 100),
@@ -39,6 +45,42 @@ export class TypingEngineService {
     const elapsedMinutes = elapsed / 60000;
 
     return Math.round(this.correctCharacters() / 5 / elapsedMinutes);
+  });
+
+  readonly rawWpm = computed(() => {
+    const elapsed = this.elapsedMilliseconds();
+
+    if (elapsed < 1000) {
+      return 0;
+    }
+
+    const elapsedMinutes = elapsed / 60000;
+
+    return Math.round(this.totalAttempts() / 5 / elapsedMinutes);
+  });
+
+  readonly samples = this.speedSamples.asReadonly();
+
+  readonly consistency = computed(() => {
+    const samples = this.speedSamples();
+
+    if (samples.length < 2) {
+      return this.wpm() > 0 ? 100 : 0;
+    }
+
+    const values = samples.map((sample) => sample.wpm);
+    const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+
+    if (mean === 0) {
+      return 0;
+    }
+
+    const variance =
+      values.reduce((sum, value) => sum + Math.pow(value - mean, 2), 0) / values.length;
+    const standardDeviation = Math.sqrt(variance);
+    const coefficientOfVariation = standardDeviation / mean;
+
+    return Math.max(0, Math.min(100, Math.round((1 - coefficientOfVariation) * 100)));
   });
 
   constructor() {
@@ -245,12 +287,15 @@ export class TypingEngineService {
     this.stopTimer();
     this.elapsedMilliseconds.set(0);
     this.startedAt = 0;
+    this.nextSampleSecond = this.sampleIntervalSeconds;
+    this.errorsAtLastSample = 0;
 
     this.currentTypedWords.set(this.targetWords().length > 0 ? [''] : []);
     this.currentWordIndex.set(0);
     this.currentStatus.set('idle');
     this.totalAttempts.set(0);
     this.correctAttempts.set(0);
+    this.speedSamples.set([]);
   }
 
   private startTimer(): void {
@@ -258,6 +303,9 @@ export class TypingEngineService {
 
     this.startedAt = performance.now();
     this.elapsedMilliseconds.set(0);
+    this.nextSampleSecond = this.sampleIntervalSeconds;
+    this.errorsAtLastSample = 0;
+    this.speedSamples.set([]);
     this.currentStatus.set('running');
 
     this.timerId = setInterval(() => {
@@ -274,6 +322,7 @@ export class TypingEngineService {
     const elapsed = Math.min(performance.now() - this.startedAt, durationMilliseconds);
 
     this.elapsedMilliseconds.set(elapsed);
+    this.captureSamplesUpTo(elapsed);
 
     if (elapsed >= durationMilliseconds) {
       this.finish();
@@ -282,13 +331,53 @@ export class TypingEngineService {
 
   private finish(): void {
     if (this.currentStatus() === 'running') {
-      this.elapsedMilliseconds.set(
-        Math.min(performance.now() - this.startedAt, this.currentDuration() * 1000),
-      );
+      const elapsed = Math.min(performance.now() - this.startedAt, this.currentDuration() * 1000);
+      this.elapsedMilliseconds.set(elapsed);
+      this.captureSamplesUpTo(elapsed);
+
+      const finalSecond = Math.max(1, Math.round(elapsed / 1000));
+      const existing = this.speedSamples();
+      const lastSample = existing[existing.length - 1];
+
+      if (!lastSample || lastSample.second < finalSecond) {
+        this.recordSample(finalSecond, elapsed);
+      }
     }
 
     this.stopTimer();
     this.currentStatus.set('finished');
+  }
+
+  private captureSamplesUpTo(elapsedMilliseconds: number): void {
+    const durationSeconds = this.currentDuration();
+
+    while (
+      this.nextSampleSecond <= durationSeconds &&
+      elapsedMilliseconds >= this.nextSampleSecond * 1000
+    ) {
+      this.recordSample(this.nextSampleSecond, this.nextSampleSecond * 1000);
+      this.nextSampleSecond += this.sampleIntervalSeconds;
+    }
+  }
+
+  private recordSample(second: number, elapsedMilliseconds: number): void {
+    const elapsedMinutes = Math.max(elapsedMilliseconds, 1000) / 60000;
+    const wpm = Math.round(this.correctCharacters() / 5 / elapsedMinutes);
+    const rawWpm = Math.round(this.totalAttempts() / 5 / elapsedMinutes);
+    const currentErrors = this.errors();
+    const intervalErrors = Math.max(0, currentErrors - this.errorsAtLastSample);
+
+    this.errorsAtLastSample = currentErrors;
+
+    this.speedSamples.update((samples) => [
+      ...samples,
+      {
+        second,
+        wpm,
+        rawWpm,
+        errors: intervalErrors,
+      },
+    ]);
   }
 
   private stopTimer(): void {
