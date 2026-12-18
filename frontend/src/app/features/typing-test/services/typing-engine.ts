@@ -4,8 +4,11 @@ import { TestDuration, TestStatus } from '../models/typing-test.model';
 
 @Injectable()
 export class TypingEngineService {
-  private readonly targetText = signal('');
-  private readonly currentTypedText = signal('');
+  private readonly maxExtraCharacters = 20;
+
+  private readonly targetWords = signal<string[]>([]);
+  private readonly currentTypedWords = signal<string[]>([]);
+  private readonly currentWordIndex = signal(0);
   private readonly currentDuration = signal<TestDuration>(60);
   private readonly currentStatus = signal<TestStatus>('idle');
 
@@ -26,25 +29,80 @@ export class TypingEngineService {
     Math.min(100, (this.elapsedMilliseconds() / (this.currentDuration() * 1000)) * 100),
   );
 
+  readonly wpm = computed(() => {
+    const elapsed = this.elapsedMilliseconds();
+
+    if (elapsed < 1000) {
+      return 0;
+    }
+
+    const elapsedMinutes = elapsed / 60000;
+
+    return Math.round(this.correctCharacters() / 5 / elapsedMinutes);
+  });
+
   constructor() {
     this.destroyRef.onDestroy(() => this.stopTimer());
   }
 
-  readonly text = this.targetText.asReadonly();
-  readonly typedText = this.currentTypedText.asReadonly();
+  readonly words = this.targetWords.asReadonly();
+  readonly typedWords = this.currentTypedWords.asReadonly();
+  readonly activeWordIndex = this.currentWordIndex.asReadonly();
+  readonly text = computed(() => this.targetWords().join(' '));
   readonly duration = this.currentDuration.asReadonly();
   readonly status = this.currentStatus.asReadonly();
 
-  readonly cursorIndex = computed(() => this.currentTypedText().length);
+  readonly correctCharacters = computed(() => {
+    const targetWords = this.targetWords();
+    const typedWords = this.currentTypedWords();
+    const activeIndex = this.currentWordIndex();
 
-  readonly correctCharacters = computed(
-    () =>
-      this.currentTypedText()
-        .split('')
-        .filter((character, index) => character === this.targetText()[index]).length,
-  );
+    let count = 0;
 
-  readonly incorrectCharacters = computed(() => this.cursorIndex() - this.correctCharacters());
+    for (let wordIndex = 0; wordIndex <= activeIndex && wordIndex < targetWords.length; wordIndex++) {
+      const targetWord = targetWords[wordIndex];
+      const typedWord = typedWords[wordIndex] ?? '';
+      const limit = Math.min(targetWord.length, typedWord.length);
+
+      for (let charIndex = 0; charIndex < limit; charIndex++) {
+        if (typedWord[charIndex] === targetWord[charIndex]) {
+          count++;
+        }
+      }
+
+      if (wordIndex < activeIndex && typedWord === targetWord) {
+        count++;
+      }
+    }
+
+    return count;
+  });
+
+  readonly incorrectCharacters = computed(() => {
+    const targetWords = this.targetWords();
+    const typedWords = this.currentTypedWords();
+    const activeIndex = this.currentWordIndex();
+
+    let count = 0;
+
+    for (let wordIndex = 0; wordIndex <= activeIndex && wordIndex < targetWords.length; wordIndex++) {
+      const targetWord = targetWords[wordIndex];
+      const typedWord = typedWords[wordIndex] ?? '';
+      const limit = Math.min(targetWord.length, typedWord.length);
+
+      for (let charIndex = 0; charIndex < limit; charIndex++) {
+        if (typedWord[charIndex] !== targetWord[charIndex]) {
+          count++;
+        }
+      }
+
+      if (typedWord.length > targetWord.length) {
+        count += typedWord.length - targetWord.length;
+      }
+    }
+
+    return count;
+  });
 
   readonly errors = computed(() => this.totalAttempts() - this.correctAttempts());
 
@@ -60,20 +118,23 @@ export class TypingEngineService {
 
   prepare(duration: TestDuration): void {
     this.currentDuration.set(duration);
-    this.targetText.set('');
+    this.targetWords.set([]);
 
     this.restart();
   }
 
   setText(text: string): void {
-    this.targetText.set(text);
+    const words = text.trim() ? text.trim().split(/\s+/) : [];
+    this.targetWords.set(words);
 
     this.restart();
   }
 
   typeCharacter(character: string): void {
+    const targetWords = this.targetWords();
+
     if (
-      !this.targetText() ||
+      !targetWords.length ||
       this.currentStatus() === 'finished' ||
       !/^[\x20-\x7E]$/.test(character)
     ) {
@@ -88,9 +149,45 @@ export class TypingEngineService {
       }
     }
 
-    const currentIndex = this.cursorIndex();
+    const wordIndex = this.currentWordIndex();
+    const targetWord = targetWords[wordIndex];
 
-    if (currentIndex >= this.targetText().length) {
+    if (targetWord === undefined) {
+      return;
+    }
+
+    const typedWord = this.currentTypedWords()[wordIndex] ?? '';
+
+    if (character === ' ') {
+      if (typedWord.length === 0) {
+        return;
+      }
+
+      this.totalAttempts.update((value) => value + 1);
+
+      if (typedWord === targetWord) {
+        this.correctAttempts.update((value) => value + 1);
+      }
+
+      if (wordIndex === targetWords.length - 1) {
+        this.finish();
+        return;
+      }
+
+      const nextWordIndex = wordIndex + 1;
+      this.currentWordIndex.set(nextWordIndex);
+      this.currentTypedWords.update((words) => {
+        const next = [...words];
+        if (next[nextWordIndex] === undefined) {
+          next[nextWordIndex] = '';
+        }
+        return next;
+      });
+
+      return;
+    }
+
+    if (typedWord.length >= targetWord.length + this.maxExtraCharacters) {
       return;
     }
 
@@ -100,13 +197,19 @@ export class TypingEngineService {
 
     this.totalAttempts.update((value) => value + 1);
 
-    if (character === this.targetText()[currentIndex]) {
+    if (typedWord.length < targetWord.length && character === targetWord[typedWord.length]) {
       this.correctAttempts.update((value) => value + 1);
     }
 
-    this.currentTypedText.update((value) => value + character);
+    const updatedWord = typedWord + character;
 
-    if (this.cursorIndex() === this.targetText().length) {
+    this.currentTypedWords.update((words) => {
+      const next = [...words];
+      next[wordIndex] = updatedWord;
+      return next;
+    });
+
+    if (wordIndex === targetWords.length - 1 && updatedWord === targetWord) {
       this.finish();
     }
   }
@@ -116,11 +219,26 @@ export class TypingEngineService {
       this.updateElapsedTime();
     }
 
-    if (this.status() === 'finished' || this.cursorIndex() === 0) {
+    if (this.status() === 'finished') {
       return;
     }
 
-    this.currentTypedText.update((value) => value.slice(0, -1));
+    const wordIndex = this.currentWordIndex();
+    const typedWord = this.currentTypedWords()[wordIndex] ?? '';
+
+    if (typedWord.length > 0) {
+      this.currentTypedWords.update((words) => {
+        const next = [...words];
+        next[wordIndex] = typedWord.slice(0, -1);
+        return next;
+      });
+
+      return;
+    }
+
+    if (wordIndex > 0) {
+      this.currentWordIndex.set(wordIndex - 1);
+    }
   }
 
   restart(): void {
@@ -128,7 +246,8 @@ export class TypingEngineService {
     this.elapsedMilliseconds.set(0);
     this.startedAt = 0;
 
-    this.currentTypedText.set('');
+    this.currentTypedWords.set(this.targetWords().length > 0 ? [''] : []);
+    this.currentWordIndex.set(0);
     this.currentStatus.set('idle');
     this.totalAttempts.set(0);
     this.correctAttempts.set(0);

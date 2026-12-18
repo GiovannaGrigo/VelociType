@@ -8,29 +8,30 @@
   (paste)="$event.preventDefault()"
   (drop)="$event.preventDefault()"
 >
-  @for (word of words(); track word.spaceIndex; let last = $last) {
+  @for (word of wordViews(); track word.index; let last = $last) {
     <span class="inline-flex whitespace-nowrap">
-      @for (character of word.characters; track character.index) {
-        @let characterStatus = getCharacterStatus(character.index);
-
-        <span
-          class="character"
-          [class.text-foreground]="characterStatus === 'correct'"
-          [class.text-accent]="characterStatus === 'incorrect'"
-          [class.bg-accent-subtle]="characterStatus === 'incorrect'"
-          [class.text-muted]="characterStatus === 'pending'"
-          [class.active-character]="!disabled() && character.index === cursorIndex()"
-          >{{ character.value }}</span
-        >
-      }
+      <span
+        class="inline-flex"
+        [class.word-error]="word.hasError"
+      >
+        @for (character of word.characters; track $index) {
+          <span
+            class="character"
+            [class.text-foreground]="character.status === 'correct'"
+            [class.text-accent]="character.status === 'incorrect'"
+            [class.bg-accent-subtle]="character.status === 'incorrect'"
+            [class.text-accent/65]="character.status === 'extra'"
+            [class.bg-accent-subtle/60]="character.status === 'extra'"
+            [class.text-muted]="character.status === 'pending'"
+            [class.active-character]="character.isCursorBefore"
+            [class.active-character-end]="character.isCursorAfter"
+            >{{ character.value }}</span
+          >
+        }
+      </span>
 
       @if (!last) {
-        <span
-          class="character whitespace-pre"
-          [class.active-character]="!disabled() && word.spaceIndex === cursorIndex()"
-          [class.bg-accent-subtle]="getCharacterStatus(word.spaceIndex) === 'incorrect'"
-          >{{ ' ' }}</span
-        >
+        <span class="character whitespace-pre">{{ ' ' }}</span>
       }
     </span>
   }

@@ -17,20 +17,35 @@
     border-radius: 4px;
 }
 
+.word-error {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+}
+
 .character {
     position: relative;
 }
 
-.active-character::before {
+.active-character::before,
+.active-character-end::after {
     position: absolute;
     top: 15%;
     bottom: 15%;
-    left: -1px;
     width: 2px;
     border-radius: 1px;
     background-color: var(--accent);
     content: '';
     animation: cursor-blink 1s step-end infinite;
+}
+
+.active-character::before {
+    left: -1px;
+}
+
+.active-character-end::after {
+    right: -1px;
 }
 
 @keyframes cursor-blink {
@@ -40,7 +55,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .active-character::before {
+    .active-character::before,
+    .active-character-end::after {
         animation: none;
     }
 }

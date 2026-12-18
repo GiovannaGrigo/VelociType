@@ -1,7 +1,7 @@
 <section class="flex flex-1 flex-col">
   <div class="mx-auto w-[90%] max-w-4xl flex-1 pb-16 pt-12 sm:pt-16">
     <div class="flex flex-wrap items-end justify-between gap-6">
-      <app-test-stats [time]="engine.timeLeft()" [wpm]="0" [accuracy]="engine.accuracy()" />
+      <app-test-stats [time]="engine.timeLeft()" [wpm]="engine.wpm()" [accuracy]="engine.accuracy()" />
 
       <app-duration-selector
         [selectedDuration]="engine.duration()"
@@ -49,8 +49,9 @@
         </div>
       } @else {
         <app-typing-text
-          [text]="engine.text()"
-          [typedText]="engine.typedText()"
+          [words]="engine.words()"
+          [typedWords]="engine.typedWords()"
+          [activeWordIndex]="engine.activeWordIndex()"
           [disabled]="engine.status() === 'finished'"
           (characterTyped)="engine.typeCharacter($event)"
           (backspacePressed)="engine.backspace()"
