@@ -1,7 +1,7 @@
 <section class="flex flex-1 flex-col">
   <div class="mx-auto w-[90%] max-w-4xl flex-1 pb-16 pt-12 sm:pt-16">
     <div class="flex flex-wrap items-end justify-between gap-6">
-      <app-test-stats [time]="engine.duration()" [wpm]="0" [accuracy]="engine.accuracy()" />
+      <app-test-stats [time]="engine.timeLeft()" [wpm]="0" [accuracy]="engine.accuracy()" />
 
       <app-duration-selector
         [selectedDuration]="engine.duration()"
@@ -10,7 +10,16 @@
       />
     </div>
 
-    <div class="mt-5 h-0.5 w-full overflow-hidden rounded-full bg-border"></div>
+    <div
+      class="mt-5 h-0.5 w-full overflow-hidden rounded-full bg-border"
+      role="progressbar"
+      aria-label="Elapsed test time"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="engine.progress()"
+    >
+      <div class="h-full rounded-full bg-accent" [style.width.%]="engine.progress()"></div>
+    </div>
 
     <div class="mt-9 min-h-40">
       @if (isLoading()) {

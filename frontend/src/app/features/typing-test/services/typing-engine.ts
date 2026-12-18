@@ -1,4 +1,4 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 
 import { TestDuration, TestStatus } from '../models/typing-test.model';
 
@@ -11,6 +11,24 @@ export class TypingEngineService {
 
   private readonly totalAttempts = signal(0);
   private readonly correctAttempts = signal(0);
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly elapsedMilliseconds = signal(0);
+
+  private timerId: ReturnType<typeof setInterval> | null = null;
+  private startedAt = 0;
+
+  readonly timeLeft = computed(() =>
+    Math.max(0, Math.ceil((this.currentDuration() * 1000 - this.elapsedMilliseconds()) / 1000)),
+  );
+
+  readonly progress = computed(() =>
+    Math.min(100, (this.elapsedMilliseconds() / (this.currentDuration() * 1000)) * 100),
+  );
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.stopTimer());
+  }
 
   readonly text = this.targetText.asReadonly();
   readonly typedText = this.currentTypedText.asReadonly();
@@ -62,6 +80,14 @@ export class TypingEngineService {
       return;
     }
 
+    if (this.currentStatus() === 'running') {
+      this.updateElapsedTime();
+
+      if (this.status() === 'finished') {
+        return;
+      }
+    }
+
     const currentIndex = this.cursorIndex();
 
     if (currentIndex >= this.targetText().length) {
@@ -69,7 +95,7 @@ export class TypingEngineService {
     }
 
     if (this.currentStatus() === 'idle') {
-      this.currentStatus.set('running');
+      this.startTimer();
     }
 
     this.totalAttempts.update((value) => value + 1);
@@ -81,12 +107,16 @@ export class TypingEngineService {
     this.currentTypedText.update((value) => value + character);
 
     if (this.cursorIndex() === this.targetText().length) {
-      this.currentStatus.set('finished');
+      this.finish();
     }
   }
 
   backspace(): void {
-    if (this.currentStatus() === 'finished' || this.cursorIndex() === 0) {
+    if (this.currentStatus() === 'running') {
+      this.updateElapsedTime();
+    }
+
+    if (this.status() === 'finished' || this.cursorIndex() === 0) {
       return;
     }
 
@@ -94,9 +124,58 @@ export class TypingEngineService {
   }
 
   restart(): void {
+    this.stopTimer();
+    this.elapsedMilliseconds.set(0);
+    this.startedAt = 0;
+
     this.currentTypedText.set('');
     this.currentStatus.set('idle');
     this.totalAttempts.set(0);
     this.correctAttempts.set(0);
+  }
+
+  private startTimer(): void {
+    this.stopTimer();
+
+    this.startedAt = performance.now();
+    this.elapsedMilliseconds.set(0);
+    this.currentStatus.set('running');
+
+    this.timerId = setInterval(() => {
+      this.updateElapsedTime();
+    }, 50);
+  }
+
+  private updateElapsedTime(): void {
+    if (this.currentStatus() !== 'running') {
+      return;
+    }
+
+    const durationMilliseconds = this.currentDuration() * 1000;
+    const elapsed = Math.min(performance.now() - this.startedAt, durationMilliseconds);
+
+    this.elapsedMilliseconds.set(elapsed);
+
+    if (elapsed >= durationMilliseconds) {
+      this.finish();
+    }
+  }
+
+  private finish(): void {
+    if (this.currentStatus() === 'running') {
+      this.elapsedMilliseconds.set(
+        Math.min(performance.now() - this.startedAt, this.currentDuration() * 1000),
+      );
+    }
+
+    this.stopTimer();
+    this.currentStatus.set('finished');
+  }
+
+  private stopTimer(): void {
+    if (this.timerId !== null) {
+      clearInterval(this.timerId);
+      this.timerId = null;
+    }
   }
 }
